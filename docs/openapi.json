@@ -1,0 +1,780 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Serv8:Ops",
+    "description": "Availability and continuity, capacity thresholds and forecasts, the per-commitment breach watch whose elapsed time excludes customer-held minutes, and reports whose numbers are computed by code.",
+    "license": {
+      "name": "Apache-2.0"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/admin/ui/{page}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Render one page definition.",
+        "description": "An unknown route is a 404 rather than a blank page, because Dash builds its\nsidebar from the same list and a route that is not in it is a bug rather than a\nuser gesture.",
+        "operationId": "render_page",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "description": "Page route",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page definition"
+          },
+          "404": {
+            "description": "No such page"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:admin": []
+          }
+        ]
+      }
+    },
+    "/v1/availability-targets": {
+      "get": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "List availability targets.",
+        "operationId": "list_availability_targets",
+        "responses": {
+          "200": {
+            "description": "Targets"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:availability:read": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Declare or update an availability target.",
+        "operationId": "put_availability_target",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded"
+          },
+          "400": {
+            "description": "Malformed target"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:availability:write": []
+          }
+        ]
+      }
+    },
+    "/v1/breach-risk": {
+      "get": {
+        "tags": [
+          "breach"
+        ],
+        "summary": "List the breach watch.",
+        "operationId": "list_breach_risk",
+        "responses": {
+          "200": {
+            "description": "Per-commitment risk rows"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:sla:read": []
+          }
+        ]
+      }
+    },
+    "/v1/capacity/forecasts": {
+      "get": {
+        "tags": [
+          "capacity"
+        ],
+        "summary": "List capacity forecasts.",
+        "operationId": "list_capacity_forecasts",
+        "responses": {
+          "200": {
+            "description": "Forecasts"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:capacity:read": []
+          }
+        ]
+      }
+    },
+    "/v1/capacity/forecasts/{id}/decide": {
+      "post": {
+        "tags": [
+          "capacity"
+        ],
+        "summary": "Decide a forecast.",
+        "description": "The decision is recorded rather than the row deleted: a dismissed forecast\nthat vanished would be re-derived by the next run and re-raised as new, and\nthe operator would dismiss the same warning every day.",
+        "operationId": "decide_forecast",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Forecast id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForecastDecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Decision recorded"
+          },
+          "400": {
+            "description": "Unknown state"
+          },
+          "404": {
+            "description": "No such forecast"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:capacity:write": []
+          }
+        ]
+      }
+    },
+    "/v1/dr-tests": {
+      "get": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "List recovery tests.",
+        "operationId": "list_dr_tests",
+        "responses": {
+          "200": {
+            "description": "Recovery tests"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:availability:read": []
+          }
+        ]
+      }
+    },
+    "/v1/dr-tests/{id}/result": {
+      "post": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Record a recovery test result.",
+        "description": "A test counts as passed only when a restore was verified and the evidence is\nrecorded, so a test without evidence cannot pass.",
+        "operationId": "record_dr_result",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Recovery test id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrResultBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded"
+          },
+          "422": {
+            "description": "A pass requires evidence and a verifier"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:availability:test": []
+          }
+        ]
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness probe.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Service is alive"
+          }
+        }
+      }
+    },
+    "/v1/internal/capacity-forecast": {
+      "post": {
+        "tags": [
+          "capacity"
+        ],
+        "summary": "Fit a trend per resource and write the forecasts.",
+        "description": "Idempotent per run in the sense that matters: each run writes one forecast per\nresource that has a projection, and supersedes the open forecast it replaces.\nA resource that has become stable has its open forecast dismissed rather than\nleft standing, because a stale projection is a false alarm that never expires.",
+        "operationId": "run_capacity_forecast",
+        "responses": {
+          "200": {
+            "description": "Forecast run complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/sla-scan": {
+      "post": {
+        "tags": [
+          "breach"
+        ],
+        "summary": "Run the breach scan.",
+        "description": "Reads the open tickets from the ticket service, scores each **present\ncommitment** separately using effective elapsed time, upserts one risk row per\nticket and metric, clears a row whose metric fell below threshold, and\npublishes the event only on a crossing.",
+        "operationId": "sla_scan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Scan complete"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:internal:scan": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/status": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "Report the operational lags.",
+        "description": "Read-only and cheap: three aggregate queries over indexed predicates. It is\nsafe to poll on a short interval, which is what makes it useful as a health\nsignal rather than something an operator remembers to look at.",
+        "operationId": "operational_status",
+        "responses": {
+          "200": {
+            "description": "Operational lag report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Publish a standard report.",
+        "description": "The metrics arrive computed; this service stores them and publishes. A\nnarrative is optional and never blocks the numbers: a report without prose is\nstill a valid report.",
+        "operationId": "create_report",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Published"
+          },
+          "400": {
+            "description": "Malformed period or dates"
+          },
+          "409": {
+            "description": "A report already exists for this period"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:report:write": []
+          }
+        ]
+      }
+    },
+    "/v1/reports/{id}": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Read a report.",
+        "operationId": "get_report",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Report id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report"
+          },
+          "404": {
+            "description": "No such report"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:report:read": []
+          }
+        ]
+      }
+    },
+    "/v1/signals": {
+      "post": {
+        "tags": [
+          "signals"
+        ],
+        "summary": "Ingest a signal.",
+        "description": "The source is stamped from the authenticated client, never from the payload:\na signal that names its own source could impersonate another system.",
+        "operationId": "ingest_signal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Ingested"
+          }
+        },
+        "security": [
+          {
+            "serv8:ops:signal:write": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AvailabilityBody": {
+        "type": "object",
+        "description": "The body for declaring an availability target.",
+        "required": [
+          "item_id",
+          "target_pct",
+          "rto_minutes",
+          "rpo_minutes"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The service."
+          },
+          "rpo_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The recovery point objective in minutes."
+          },
+          "rto_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The recovery time objective in minutes."
+          },
+          "target_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "The promised proportion of usable time."
+          },
+          "tier": {
+            "type": "string",
+            "description": "`critical` or `standard`."
+          }
+        }
+      },
+      "AvailabilityView": {
+        "type": "object",
+        "description": "An availability target as the API exposes it.",
+        "required": [
+          "id",
+          "item_id",
+          "target_pct",
+          "rto_minutes",
+          "rpo_minutes",
+          "tier"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The target."
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The service it covers."
+          },
+          "rpo_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The recovery point objective in minutes."
+          },
+          "rto_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The recovery time objective in minutes."
+          },
+          "target_pct": {
+            "type": "number",
+            "format": "double",
+            "description": "The promised proportion of usable time."
+          },
+          "tier": {
+            "type": "string",
+            "description": "`critical` or `standard`."
+          }
+        }
+      },
+      "CreateReportBody": {
+        "type": "object",
+        "description": "The body for creating a report.",
+        "required": [
+          "period",
+          "period_start",
+          "period_end",
+          "metrics"
+        ],
+        "properties": {
+          "metrics": {
+            "description": "The figures, computed by code."
+          },
+          "period": {
+            "type": "string",
+            "description": "`weekly` or `monthly`."
+          },
+          "period_end": {
+            "type": "string",
+            "description": "The last day covered, `YYYY-MM-DD`."
+          },
+          "period_start": {
+            "type": "string",
+            "description": "The first day covered, `YYYY-MM-DD`."
+          }
+        }
+      },
+      "DrResultBody": {
+        "type": "object",
+        "description": "The body for recording a recovery test result.",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the evidence lives. Required for `passed`."
+          },
+          "state": {
+            "type": "string",
+            "description": "`passed` or `failed`."
+          }
+        }
+      },
+      "ForecastDecisionBody": {
+        "type": "object",
+        "description": "Mark a forecast as actioned or dismissed.",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "`actioned` or `dismissed`."
+          }
+        }
+      },
+      "ForecastRunResult": {
+        "type": "object",
+        "description": "The result of one forecast run.",
+        "required": [
+          "resources",
+          "projected",
+          "stable",
+          "insufficient",
+          "horizon_days"
+        ],
+        "properties": {
+          "horizon_days": {
+            "type": "number",
+            "format": "double",
+            "description": "The horizon the run used, in days."
+          },
+          "insufficient": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many were skipped for having too little history.",
+            "minimum": 0
+          },
+          "projected": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many produced a projection inside the horizon.",
+            "minimum": 0
+          },
+          "resources": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many resources were fitted.",
+            "minimum": 0
+          },
+          "stable": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many were stable enough that no date was projected.",
+            "minimum": 0
+          }
+        }
+      },
+      "OperationalStatus": {
+        "type": "object",
+        "description": "The operational lag report.",
+        "required": [
+          "service",
+          "outbox_pending",
+          "outbox_exhausted",
+          "journal_pending",
+          "dlq_depth",
+          "degraded"
+        ],
+        "properties": {
+          "consumer_lag_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long since the service last took in an external signal, in seconds.\n\n`None` when the service has never received one, which is normal for a\nfreshly bootstrapped environment and is not a fault."
+          },
+          "degraded": {
+            "type": "boolean",
+            "description": "Whether any of the three lags has crossed its warning threshold."
+          },
+          "dlq_depth": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The depth of the dead-letter queue, when this service declares one.\n\nA depth rather than a flag: a queue with one stuck message is a puzzle and\na queue with ten thousand is an outage, and the two want different\nattention.",
+            "minimum": 0
+          },
+          "journal_lag_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The oldest unpushed audit row, in seconds."
+          },
+          "journal_pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many audit rows are waiting.",
+            "minimum": 0
+          },
+          "outbox_exhausted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many have exhausted their retry budget.",
+            "minimum": 0
+          },
+          "outbox_lag_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The oldest unrelayed event, in seconds.\n\n`None` means nothing is waiting, which is the healthy answer and is\ndifferent from zero - zero would mean the oldest event has just arrived."
+          },
+          "outbox_pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many events are waiting.",
+            "minimum": 0
+          },
+          "service": {
+            "type": "string",
+            "description": "The service that answered."
+          }
+        }
+      },
+      "ScanBody": {
+        "type": "object",
+        "description": "The body for the scheduled breach scan.",
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "format": "double",
+            "description": "The escalation threshold, 0 to 1."
+          }
+        }
+      },
+      "SignalBody": {
+        "type": "object",
+        "description": "The body for ingesting a signal.",
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "capacity": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The amount available."
+          },
+          "payload": {
+            "description": "The measurements."
+          },
+          "resource_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The resource kind, when the signal is a capacity measurement."
+          },
+          "resource_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The resource reference."
+          },
+          "threshold_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The declared threshold."
+          },
+          "used": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The amount used."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Liveness"
+    },
+    {
+      "name": "status",
+      "description": "Operational lags"
+    },
+    {
+      "name": "availability",
+      "description": "Availability and continuity"
+    },
+    {
+      "name": "capacity",
+      "description": "Capacity"
+    },
+    {
+      "name": "breach",
+      "description": "The breach watch"
+    },
+    {
+      "name": "signals",
+      "description": "Signal ingest"
+    },
+    {
+      "name": "reports",
+      "description": "Reports"
+    }
+  ]
+}
