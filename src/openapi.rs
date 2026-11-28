@@ -17,6 +17,7 @@ use utoipa::OpenApi;
     ),
     paths(
         crate::handlers::health,
+        crate::status::operational_status,
         crate::admin::render_page,
         crate::handlers::list_availability_targets,
         crate::handlers::put_availability_target,
@@ -32,6 +33,7 @@ use utoipa::OpenApi;
         crate::handlers::get_report,
     ),
     components(schemas(
+        crate::status::OperationalStatus,
         crate::capacity::ForecastRunResult,
         crate::capacity::ForecastDecisionBody,
         crate::handlers::AvailabilityView,
@@ -43,6 +45,7 @@ use utoipa::OpenApi;
     )),
     tags(
         (name = "health", description = "Liveness"),
+        (name = "status", description = "Operational lags"),
         (name = "availability", description = "Availability and continuity"),
         (name = "capacity", description = "Capacity"),
         (name = "breach", description = "The breach watch"),
