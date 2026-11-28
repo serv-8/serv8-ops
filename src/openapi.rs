@@ -17,6 +17,7 @@ use utoipa::OpenApi;
     ),
     paths(
         crate::handlers::health,
+        crate::admin::render_page,
         crate::handlers::list_availability_targets,
         crate::handlers::put_availability_target,
         crate::handlers::list_dr_tests,
