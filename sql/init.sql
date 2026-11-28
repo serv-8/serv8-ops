@@ -70,6 +70,13 @@ CREATE TABLE IF NOT EXISTS ops.capacity_forecasts (
     computed_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- One open forecast per resource. A second would be a duplicate warning about
+-- the same resource on the same day, and an operator who dismisses one and
+-- leaves the other has been told nothing.
+CREATE UNIQUE INDEX IF NOT EXISTS ops_capacity_forecasts_one_open
+    ON ops.capacity_forecasts (env_id, resource_kind, resource_ref)
+    WHERE state = 'open';
+
 CREATE TABLE IF NOT EXISTS ops.sla_breach_risk (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     env_id          UUID NOT NULL,

@@ -64,6 +64,14 @@ pub fn routes(router: axum::Router<AppState>) -> axum::Router<AppState> {
             "/v1/capacity/forecasts",
             get(handlers::list_capacity_forecasts),
         )
+        .route(
+            "/v1/internal/capacity-forecast",
+            post(crate::capacity::run_capacity_forecast),
+        )
+        .route(
+            "/v1/capacity/forecasts/{id}/decide",
+            post(crate::capacity::decide_forecast),
+        )
         .route("/v1/breach-risk", get(handlers::list_breach_risk))
         .route("/v1/internal/sla-scan", post(handlers::sla_scan))
         .route("/v1/reports", post(handlers::create_report))

@@ -14,6 +14,7 @@
 /// Request authentication - certificate first, bearer fallback.
 pub mod auth;
 /// Pure domain logic.
+pub mod capacity;
 pub mod domain;
 /// HTTP handlers.
 pub mod handlers;
