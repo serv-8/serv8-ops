@@ -214,5 +214,11 @@ GRANT USAGE ON SCHEMA ops TO serv8_ops_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     ops.availability_targets, ops.dr_tests, ops.capacity_metrics,
     ops.capacity_forecasts, ops.sla_breach_risk, ops.reports, ops.signal_ingest,
-    ops.outbox, ops.audit_journal
+    ops.outbox
+    TO serv8_ops_service;
+
+-- The audit journal is append-only to the service and updatable only for
+-- the relay watermark. No DELETE: an audit trail that can be deleted is
+-- not an audit trail, and the pusher is what marks a row delivered.
+GRANT SELECT, INSERT, UPDATE (pushed, pushed_at) ON ops.audit_journal
     TO serv8_ops_service;
