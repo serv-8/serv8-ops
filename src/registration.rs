@@ -105,16 +105,110 @@ const POLICIES: &[PolicySetDecl] = &[PolicySetDecl {
     policies: r#"
 permit(
     principal,
-    action,
+    action == Action::"serv8:ops:availability:read",
     resource
 ) when {
     principal.env_id != ""
-    && principal.scopes.contains("serv8:ops:admin")
+    && (principal.scopes.contains("serv8:ops:availability:read")
+        || principal.scopes.contains("serv8:ops:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:availability:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:ops:availability:write")
+    || principal.scopes.contains("serv8:ops:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:availability:test",
+    resource
+) when {
+    principal.scopes.contains("serv8:ops:availability:test")
+    || principal.scopes.contains("serv8:ops:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:capacity:read",
+    resource
+) when {
+    principal.env_id != ""
+    && (principal.scopes.contains("serv8:ops:capacity:read")
+        || principal.scopes.contains("serv8:ops:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:capacity:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:ops:capacity:write")
+    || principal.scopes.contains("serv8:ops:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:sla:read",
+    resource
+) when {
+    principal.env_id != ""
+    && (principal.scopes.contains("serv8:ops:sla:read")
+        || principal.scopes.contains("serv8:ops:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:report:read",
+    resource
+) when {
+    principal.env_id != ""
+    && (principal.scopes.contains("serv8:ops:report:read")
+        || principal.scopes.contains("serv8:ops:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:report:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:ops:report:write")
+    || principal.scopes.contains("serv8:ops:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:signal:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:ops:signal:write")
+    || principal.scopes.contains("serv8:ops:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:ops:internal:scan",
+    resource
+) when {
+    principal.scopes.contains("serv8:ops:internal:scan")
 };
 "#,
     schema: Some(
         r#"entity User { scopes: Set<String>, env_id: String };
-entity Resource;"#,
+entity Resource;
+action "serv8:ops:availability:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:availability:test" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:availability:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:capacity:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:capacity:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:internal:scan" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:report:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:report:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:signal:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:ops:sla:read" appliesTo { principal: [User], resource: [Resource] };"#,
     ),
     mode: "enforced",
     default_enabled: true,
