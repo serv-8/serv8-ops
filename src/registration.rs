@@ -87,6 +87,16 @@ const M2M_GRANTS: &[M2mGrant] = &[
         workload: "ops-audit",
         scopes: &["sentin8:sys:audit:write"],
     },
+    // The database-free HostContextResolver's resolve workload: on a
+    // cache miss it calls Sys `GET /v1/resolve/hostname` with this
+    // certificate identity (sentin8-tls context.rs `resolve_transport`).
+    // Without it the resolve 401s and every tenant hostname answers 421
+    // (Misdirected Request) - the app shows "Could not load".
+    M2mGrant {
+        workload: "serv8-ops-tls",
+        scopes: &["sentin8:sys:instances:read"],
+    },
+
 ];
 
 const POLICIES: &[PolicySetDecl] = &[PolicySetDecl {
@@ -98,11 +108,14 @@ permit(
     action,
     resource
 ) when {
-    principal.env_id == resource.env_id
-    && principal.has_scope("serv8:ops:admin")
+    principal.env_id != ""
+    && principal.scopes.contains("serv8:ops:admin")
 };
 "#,
-    schema: None,
+    schema: Some(
+        r#"entity User { scopes: Set<String>, env_id: String };
+entity Resource;"#,
+    ),
     mode: "enforced",
     default_enabled: true,
 }];
